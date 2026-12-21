@@ -116,7 +116,10 @@ public:
   }
 
   void publishPacket(const int8_t* pkt, uint64_t pkt_len, double timestamp, bool next_idx) {
-    if (next_idx) {
+    // The first packet only sets the frame id and is dropped in DriverLidar::lidar_data_callback.
+    // If it was the last packet of a frame, the next one starts a new frame while no packet has
+    // been stored yet; calling front() on the empty vector crashes (SIGSEGV). Skip that empty scan.
+    if (next_idx && !inno_scan_msg_->packets.empty()) {
       inno_scan_msg_->header.stamp = inno_scan_msg_->packets.front().stamp;
       inno_scan_msg_->header.frame_id = lidar_config_.frame_id;
       if (driver_ptr_->anglehv_table_init_){
