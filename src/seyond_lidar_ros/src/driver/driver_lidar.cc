@@ -246,7 +246,12 @@ void DriverLidar::stop_lidar() {
   }
   current_frame_id_ = -1;
   lidar_handle_ = -1;
-  is_running_ = false;
+  {
+    // Without the lock and the predicate of wait_for(), the notification is lost when the thread is
+    // not waiting yet, and join() blocks for up to 10 seconds.
+    std::lock_guard<std::mutex> lock(running_mutex_);
+    is_running_ = false;
+  }
   running_cv_.notify_all();
   if (check_datacallback_thread_.joinable()) {
     check_datacallback_thread_.join();
@@ -588,7 +593,7 @@ void DriverLidar::start_check_datacallback_thread() {
         inno_log_error("%s, inno_lidar_start failed!", lidar_name_.c_str());
         {
           std::unique_lock<std::mutex> lock(running_mutex_);
-          running_cv_.wait_for(lock, std::chrono::seconds(10));
+          running_cv_.wait_for(lock, std::chrono::seconds(10), [this]() { return !is_running_; });
         }
       }
     } while (start_val != 0 && continue_live_ && is_running_);
@@ -612,7 +617,7 @@ void DriverLidar::start_check_datacallback_thread() {
       }
       {
         std::unique_lock<std::mutex> lock(running_mutex_);
-        running_cv_.wait_for(lock, std::chrono::seconds(10));
+        running_cv_.wait_for(lock, std::chrono::seconds(10), [this]() { return !is_running_; });
       }
     }
     inno_log_info("%s is stopped", lidar_name_.c_str());
