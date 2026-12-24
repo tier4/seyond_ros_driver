@@ -206,6 +206,12 @@ void DriverLidar::init_log_s(std::string &log_limit,
   inno_lidar_set_logs(-1, -1, NULL, 0, 0, lidar_log_callback_s, NULL, NULL, 0, 0, 1);
 }
 
+void DriverLidar::reset_log_s() {
+  // Waits for the queued logs to be handled before the callback is removed.
+  inno_lidar_log_callback(nullptr, nullptr);
+  DriverLidar::ros_log_cb_s_ = nullptr;
+}
+
 void DriverLidar::lidar_log_callback_s(void *ctx, enum InnoLogLevel level, const char *header1, const char *header2,
                                        const char *msg) {
   DriverLidar::ros_log_cb_s_(static_cast<int32_t>(level), header2, msg);

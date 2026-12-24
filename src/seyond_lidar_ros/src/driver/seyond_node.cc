@@ -90,6 +90,9 @@ public:
   ~SeyondNode(){
     driver_ptr_->stop_lidar();
     driver_ptr_.reset();
+    // The SDK keeps logging until the process exits, and the log callback uses this node.
+    // Remove it here; otherwise the logger of the destroyed node is used at exit (SIGSEGV).
+    seyond::DriverLidar::reset_log_s();
   }
 
   void subscribePacket(const seyond::msg::SeyondScan::SharedPtr msg) {

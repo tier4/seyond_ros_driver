@@ -100,6 +100,7 @@ class DriverLidar {
   // lidar configuration
   static void init_log_s(std::string &log_limit,
                          const std::function<void(int32_t, const char *, const char *)> &callback);
+  static void reset_log_s();
   void start_lidar();
   void stop_lidar();
 
